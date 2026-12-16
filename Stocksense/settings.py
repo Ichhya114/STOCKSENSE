@@ -142,7 +142,9 @@ def dashboard_view(request):
         'action_alerts': [],
     }
     return render(request, 'dashboard.html', context)
-
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'dashboard'
+LOGOUT_REDIRECT_URL = 'login'
 
 
 
