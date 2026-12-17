@@ -15,4 +15,5 @@ urlpatterns = [
         pattern_name='login',
         permanent=False
     )),
+    path('suppliers/', include('suppliers.urls')),
 ]
