@@ -25,3 +25,38 @@ class Product(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.sku})"
+
+class StockAdjustment(models.Model):
+    ADJUSTMENT_TYPES = [
+        ('INCREASE', 'Increase'),   
+        ('DECREASE', 'Decrease'),  
+    ]
+
+    REASON_CHOICES = [
+        ('DAMAGED', 'Damaged Products'),
+        ('EXPIRED', 'Expired Products'),
+        ('LOST', 'Lost or Missing Products'),
+        ('CORRECTION', 'Inventory Correction'),
+        ('OTHER', 'Other'),
+    ]
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT,
+        related_name='adjustments'
+    )
+    adjustment_type = models.CharField(
+        max_length=10,
+        choices=ADJUSTMENT_TYPES
+    )
+    quantity = models.PositiveIntegerField()
+    reason = models.CharField(
+        max_length=20,
+        choices=REASON_CHOICES
+    )
+    notes = models.TextField(blank=True)
+    previous_stock = models.IntegerField()
+    new_stock = models.IntegerField()
+    adjustment_date = models.DateTimeField(auto_now_add=True)
+
+def __str__(self):
+    return f"{self.adjustment_type} - {self.product.name} ({self.quantity})"

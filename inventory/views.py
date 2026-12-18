@@ -1,7 +1,8 @@
 
 from django.shortcuts import render, redirect
-from .models import Product, Category
-
+from django.contrib import messages
+from .models import Product, Category, StockAdjustment
+from django.db import transaction
 
 def product_list(request):
     if request.method == 'POST':
@@ -51,4 +52,55 @@ def category_list(request):
 
     return render(request, 'category_list.html', {
         'categories': categories
+    })
+def stock_adjustment_list(request):
+
+    if request.method == 'POST':
+
+        product_id = request.POST.get('product')
+        adjustment_type = request.POST.get('adjustment_type')
+        quantity = request.POST.get('quantity')
+        reason = request.POST.get('reason')
+        notes = request.POST.get('notes')
+
+        product = Product.objects.get(id=product_id)
+
+        previous_stock = product.current_stock
+
+        if adjustment_type == 'INCREASE':
+            new_stock = previous_stock + int(quantity)
+
+        else:
+            new_stock = previous_stock - int(quantity)
+
+        if new_stock < 0:
+            messages.error(request, "Stock cannot be negative.")
+            return redirect('stock_adjustments')
+
+        StockAdjustment.objects.create(
+            product=product,
+            adjustment_type=adjustment_type,
+            quantity=quantity,
+            reason=reason,
+            notes=notes,
+            previous_stock=previous_stock,
+            new_stock=new_stock
+        )
+
+        product.current_stock = new_stock
+        product.save()
+
+        messages.success(request, "Stock adjustment recorded successfully!")
+
+        return redirect('stock_adjustments')
+
+    products = Product.objects.all().order_by('name')
+
+    adjustments = StockAdjustment.objects.select_related(
+        'product'
+    ).order_by('-adjustment_date')
+
+    return render(request, 'stock_adjustment_list.html', {
+        'products': products,
+        'adjustments': adjustments
     })

@@ -1,0 +1,158 @@
+
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="text-center mb-4">
+    <h2>Stock Adjustments</h2>
+    <p class="text-muted">
+        Record damaged, expired, missing, or corrected stock.
+    </p>
+</div>
+
+<!-- Messages -->
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row g-4">
+
+    <!-- Adjustment Form -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">Record Stock Adjustment</h5>
+            </div>
+
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label">Select Product</label>
+                        <select name="product" class="form-select" required>
+                            <option value="">Choose a product</option>
+                            {% for product in products %}
+                                <option value="{{ product.id }}">
+                                    {{ product.name }} ({{ product.sku }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Adjustment Type</label>
+                        <select name="adjustment_type" class="form-select" required>
+                            <option value="">Choose type</option>
+                            <option value="INCREASE">Increase Stock</option>
+                            <option value="DECREASE">Decrease Stock</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Quantity</label>
+                        <input
+                            type="number"
+                            name="quantity"
+                            class="form-control"
+                            min="1"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Reason</label>
+                        <select name="reason" class="form-select" required>
+                            <option value="">Choose reason</option>
+                            <option value="DAMAGED">Damaged Products</option>
+                            <option value="EXPIRED">Expired Products</option>
+                            <option value="LOST">Lost or Missing Stock</option>
+                            <option value="CORRECTION">Physical Stock Correction</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Additional Notes</label>
+                        <textarea
+                            name="notes"
+                            class="form-control"
+                            rows="3"
+                            placeholder="Enter additional details (optional)"
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        Record Adjustment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Adjustment History -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">Adjustment History</h5>
+            </div>
+
+            <div class="card-body table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                            <th>Reason</th>
+                            <th>Previous Stock</th>
+                            <th>New Stock</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for adjustment in adjustments %}
+                            <tr>
+                                <td>
+                                    {{ adjustment.adjustment_date|date:"Y-m-d H:i" }}
+                                </td>
+                                <td>{{ adjustment.product.name }}</td>
+
+                                <td>
+                                    {% if adjustment.adjustment_type == "INCREASE" %}
+                                        <span class="badge bg-success">Increase</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Decrease</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ adjustment.quantity }}</td>
+                                <td>{{ adjustment.get_reason_display }}</td>
+                                <td>{{ adjustment.previous_stock }}</td>
+                                <td>{{ adjustment.new_stock }}</td>
+                                <td>{{ adjustment.notes|default:"-" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">
+                                    No stock adjustments recorded yet.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

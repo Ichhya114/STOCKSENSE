@@ -1,0 +1,240 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="text-center mb-4">
+    <h2>Sales Management</h2>
+    <p class="text-muted">Record sales and manage your sales history.</p>
+</div>
+
+<!-- Messages -->
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Record New Sale -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Record New Sale</h5>
+    </div>
+
+    <div class="card-body">
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div id="sale-items">
+
+                <div class="row g-3 mb-3 sale-row">
+
+                    <div class="col-md-5">
+                        <label class="form-label">Product</label>
+                        <select name="product" class="form-select product-select" required>
+                            <option value="">Select Product</option>
+
+                            {% for product in products %}
+                                <option value="{{ product.id }}"
+                                        data-price="{{ product.price }}"
+                                        data-stock="{{ product.current_stock }}">
+                                    {{ product.name }} (Stock: {{ product.current_stock }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Quantity</label>
+                        <input type="number"
+                               name="quantity"
+                               class="form-control quantity-input"
+                               min="1"
+                               required>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Selling Price</label>
+                        <input type="text"
+                               class="form-control price-display"
+                               readonly>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Subtotal</label>
+                        <input type="text"
+                               class="form-control subtotal-display"
+                               readonly>
+                    </div>
+
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="button"
+                                class="btn btn-danger remove-row">
+                            X
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <button type="button" id="add-sale-row" class="btn btn-outline-primary mb-3">
+                + Add Another Product
+            </button>
+
+            <div class="text-end mb-3">
+                <h5>Total Amount: Rs. <span id="sale-total">0.00</span></h5>
+            </div>
+
+            <button type="submit" class="btn btn-success">
+                Record Sale
+            </button>
+
+        </form>
+    </div>
+</div>
+
+<!-- Sales History -->
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white">
+        <h5 class="mb-0">Sales History</h5>
+    </div>
+
+    <div class="card-body table-responsive">
+
+       
+<table class="table table-bordered table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Sale ID</th>
+            <th>Date</th>
+            <th>Product</th>
+            <th>Quantity</th>
+            <th>Selling Price</th>
+            <th>Subtotal</th>
+            <th>Total Amount</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for sale in sales %}
+            {% for item in sale.items.all %}
+                <tr>
+                    {% if forloop.first %}
+                        <td rowspan="{{ sale.items.count }}">#{{ sale.id }}</td>
+                        <td rowspan="{{ sale.items.count }}">{{ sale.sale_date }}</td>
+                    {% endif %}
+
+                    <td>{{ item.product.name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>Rs. {{ item.sale_price }}</td>
+                    <td>Rs. {{ item.sale_price|floatformat:2 }}</td>
+                    {% if forloop.first %}
+                        <td rowspan="{{ sale.items.count }}">
+                            Rs. {{ sale.total_amount }}
+                        </td>
+                        <td rowspan="{{ sale.items.count }}">
+        <a href="{% url 'sale_detail' sale.id %}"
+           class="btn btn-sm btn-primary">
+            View Details
+        </a>
+    </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+        {% empty %}
+            <tr>
+                <td colspan="8" class="text-center text-muted">
+                    No sales recorded yet.
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const saleItems = document.getElementById('sale-items');
+    const addButton = document.getElementById('add-sale-row');
+    const totalDisplay = document.getElementById('sale-total');
+
+    function calculateTotal() {
+        let total = 0;
+
+        document.querySelectorAll('.subtotal-display').forEach(function (input) {
+            total += parseFloat(input.value) || 0;
+        });
+
+        totalDisplay.textContent = total.toFixed(2);
+    }
+
+    function updateRow(row) {
+        const productSelect = row.querySelector('.product-select');
+        const quantityInput = row.querySelector('.quantity-input');
+        const priceDisplay = row.querySelector('.price-display');
+        const subtotalDisplay = row.querySelector('.subtotal-display');
+
+        const selectedOption = productSelect.options[productSelect.selectedIndex];
+
+        const price = parseFloat(selectedOption.dataset.price) || 0;
+        const stock = parseInt(selectedOption.dataset.stock) || 0;
+        const quantity = parseInt(quantityInput.value) || 0;
+
+        priceDisplay.value = price.toFixed(2);
+        quantityInput.max = stock;
+
+        subtotalDisplay.value = (price * quantity).toFixed(2);
+
+        calculateTotal();
+    }
+
+    function attachEvents(row) {
+
+        row.querySelector('.product-select').addEventListener('change', function () {
+            updateRow(row);
+        });
+
+        row.querySelector('.quantity-input').addEventListener('input', function () {
+            updateRow(row);
+        });
+
+        row.querySelector('.remove-row').addEventListener('click', function () {
+            if (document.querySelectorAll('.sale-row').length > 1) {
+                row.remove();
+                calculateTotal();
+            }
+        });
+    }
+
+    attachEvents(document.querySelector('.sale-row'));
+
+    addButton.addEventListener('click', function () {
+
+        const newRow = document.querySelector('.sale-row').cloneNode(true);
+
+        newRow.querySelector('.product-select').selectedIndex = 0;
+        newRow.querySelector('.quantity-input').value = '';
+        newRow.querySelector('.quantity-input').removeAttribute('max');
+        newRow.querySelector('.price-display').value = '';
+        newRow.querySelector('.subtotal-display').value = '';
+
+        saleItems.appendChild(newRow);
+
+        attachEvents(newRow);
+        calculateTotal();
+    });
+
+});
+</script>
+
+{% endblock %}

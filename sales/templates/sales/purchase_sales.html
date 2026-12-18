@@ -1,0 +1,55 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="text-center mb-5 mt-4">
+    <h2>Purchase & Sales Management</h2>
+    <p class="text-muted">
+        Manage your purchase and sales transactions from one place.
+    </p>
+</div>
+
+<div class="row justify-content-center g-4">
+
+    <!-- Purchase Card -->
+    <div class="col-md-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body text-center p-5">
+
+                <h3 class="mb-3">Purchase Management</h3>
+
+                <p class="text-muted">
+                    Record purchases from suppliers and update inventory.
+                </p>
+
+                <a href="{% url 'purchase_list' %}"
+                   class="btn btn-success mt-3">
+                    Manage Purchases
+                </a>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Card -->
+    <div class="col-md-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body text-center p-5">
+
+                <h3 class="mb-3">Sales Management</h3>
+
+                <p class="text-muted">
+                    Record sales transactions and manage outgoing stock.
+                </p>
+
+               <a href="{% url 'sale_list' %}" class="btn btn-success"> Manage Sales
+                </a>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

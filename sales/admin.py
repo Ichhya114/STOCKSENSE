@@ -1,3 +1,7 @@
 from django.contrib import admin
+from .models import Purchase, PurchaseItem, Sale, SaleItem
 
-# Register your models here.
+admin.site.register(Purchase)
+admin.site.register(PurchaseItem)
+admin.site.register(Sale)
+admin.site.register(SaleItem)
